@@ -3,16 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080c0e">
+<meta name="theme-color" content="#f8f9fa">
+<script>
+  // Apply the saved palette before the first paint, even on a slow connection.
+  try {
+    if (localStorage.getItem('roadscope.theme') === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  } catch {}
+</script>
 <meta name="description" content="在 Lost and Found 数据集上，对比 SegFormer-B0 与 One-Sided Anchor 的单目道路障碍检测表现。逐帧回放、召回率、训练曲线与误差分析。">
 <meta property="og:title" content="RoadScope · 看见路上的微小障碍">
 <meta property="og:description" content="对比单目道路感知模型修复前后的检测结果，逐帧查看泡沫障碍和托盘案例。">
-<meta property="og:image" content="https://yzy0304.github.io/road-perception/assets/scene.webp">
+<meta property="og:image" content="https://yzy0304.github.io/road-perception/assets/scene-light.webp">
 <title>RoadScope · 道路小障碍感知研究</title>
 <link rel="icon" href="assets/mark.svg">
-<link rel="preload" href="assets/scene.webp" as="image">
-<link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script src="app.js?v=2" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -24,17 +31,22 @@
 </svg>
 <header>
  <div class="wrap bar">
-  <a class="brand" href="#overview"><img src="assets/mark.svg" alt="">RoadScope</a>
+  <a class="brand" href="#overview">RoadScope</a>
   <nav id="nav" aria-label="主导航"><a href="#overview" aria-current="location">研究概览</a><a href="#replay">场景回放</a><a href="#results">实验数据</a><a href="#method">方法与分析</a></nav>
-  <a class="git" href="https://github.com/Yzy0304/road-perception" target="_blank" rel="noopener"><svg><use href="#github"/></svg>GitHub<svg><use href="#arrow"/></svg></a>
-  <button class="menu" aria-controls="nav" aria-expanded="false" aria-label="切换导航"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
+  <div class="tools">
+   <a class="git" href="https://github.com/Yzy0304/road-perception" target="_blank" rel="noopener"><svg><use href="#github"/></svg>GitHub<svg><use href="#arrow"/></svg></a>
+   <button id="theme" type="button" aria-label="切换至深色模式" title="切换至深色模式">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 1.8v2.3m0 15.8v2.3M1.8 12h2.3m15.8 0h2.3M4.8 4.8l1.6 1.6m11.2 11.2 1.6 1.6m0-14.4-1.6 1.6M6.4 17.6l-1.6 1.6"/></svg>
+   </button>
+   <button class="menu" aria-controls="nav" aria-expanded="false" aria-label="切换导航"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
+  </div>
  </div>
 </header>
 <main>
 <section id="overview">
  <div class="hero">
   <div class="art" aria-hidden="true">
-   <img src="assets/scene.webp" alt="" fetchpriority="high">
    <svg class="overlay" preserveAspectRatio="none" viewBox="0 0 1440 650">
     <g class="focus">
      <path d="M939 449v-11h11m88 0h11v11m0 34v11h-11m-88 0h-11v-11" fill="none" stroke="currentColor" stroke-width="2.2"/>
@@ -112,7 +124,7 @@
  </div>
 </section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#overview"><img src="assets/mark.svg" alt="">RoadScope</a><span>Yzy0304 &nbsp; / &nbsp; Lost and Found</span><a class="link" href="#overview">回到顶部<svg><use href="#down"/></svg></a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#overview">RoadScope</a><span>Yzy0304 &nbsp; / &nbsp; Lost and Found</span><a class="link" href="#overview">回到顶部<svg><use href="#down"/></svg></a></div></footer>
 <dialog id="movie" aria-label="研究演示视频">
  <div class="dialogBar"><h3>单目道路感知演示</h3><a href="assets/showcase.mp4" download="road_hazard_showcase.mp4">下载 MP4</a><button aria-label="关闭">×</button></div>
  <video playsinline controls preload="none" src="assets/showcase.mp4"></video>

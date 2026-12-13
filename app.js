@@ -3,6 +3,22 @@ const $ = selector => document.querySelector(selector);
 const all = selector => Array.from(document.querySelectorAll(selector));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
+const themeButton = $('#theme');
+function syncThemeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const label = dark ? '切换至浅色模式' : '切换至深色模式';
+  themeButton.title = label;
+  themeButton.setAttribute('aria-label', label);
+  $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+}
+themeButton.onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  syncThemeButton();
+  try { localStorage.setItem('roadscope.theme', root.dataset.theme); } catch {}
+};
+syncThemeButton();
+
 function menu(open) {
   $('#nav').classList.toggle('open', open);
   $('.menu').setAttribute('aria-expanded', open);
@@ -185,7 +201,7 @@ $('#zoom').onclick = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 chooseScene(0);
 
-const groups = [['frozen','冻结模型','#939ea4'], ['rank_only','仅排序损失','#8dafff'], ['one_sided','One-Sided Anchor','#6fffd4']];
+const groups = [['frozen','冻结模型','var(--baseline)'], ['rank_only','仅排序损失','var(--rank)'], ['one_sided','One-Sided Anchor','var(--green)']];
 const fields = [['overall','总体障碍'],['target','泡沫障碍'],['non_target','非目标障碍'],['pallet','托盘']];
 function results(split, heldout) {
   const val = (field,k) => split[field][k].mean ?? split[field][k];
@@ -219,7 +235,7 @@ function training(data) {
     $('#chartTitle').textContent = loss?'训练总损失':'托盘命中数';
     $('#series').textContent = loss?'切换至命中数':'切换至训练损失';
     const points = data.slice(+step.min).map(row=>row[0]+','+(185-row[loss?2:1]*185/max).toFixed(2)).join(' ');
-    curve.innerHTML = '<defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#6fffd4" stop-opacity=".21"/><stop offset="1" stop-color="#6fffd4" stop-opacity=".01"/></linearGradient></defs><polygon points="0,185 '+points+' 600,185" fill="url(#fade)" stroke="none"/><polyline points="'+points+'" stroke="#6fffd4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
+    curve.innerHTML = '<defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--green)" stop-opacity=".21"/><stop offset="1" stop-color="var(--green)" stop-opacity=".01"/></linearGradient></defs><polygon points="0,185 '+points+' 600,185" fill="url(#fade)" stroke="none"/><polyline points="'+points+'" stroke="var(--green)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
     read();
   }
   $('#series').onclick = () => { loss = !loss; plot(); };
