@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080c0e">
+<meta name="description" content="在 Lost and Found 数据集上，对比 SegFormer-B0 与 One-Sided Anchor 的单目道路障碍检测表现。逐帧回放、召回率、训练曲线与误差分析。">
+<meta property="og:title" content="RoadScope · 看见路上的微小障碍">
+<meta property="og:description" content="对比单目道路感知模型修复前后的检测结果，逐帧查看泡沫障碍和托盘案例。">
+<meta property="og:image" content="https://yzy0304.github.io/road-perception/assets/scene.webp">
+<title>RoadScope · 道路小障碍感知研究</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/scene.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4.62c0-1.45 1.57-2.35 2.82-1.6l12.1 7.37c1.2.73 1.2 2.49 0 3.22l-12.1 7.37c-1.25.75-2.82-.15-2.82-1.6Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" stroke-linecap="butt" d="M7 4v16M17 4v16"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .75a11.5 11.5 0 0 0-3.64 22.41c.57.1.78-.25.78-.55v-2.14c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.3-5.24-1.28-5.24-5.69 0-1.25.45-2.28 1.19-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.95 10.95 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.14c0 .31.2.66.79.55A11.5 11.5 0 0 0 12 .75Z"/></symbol>
+</svg>
+<header>
+ <div class="wrap bar">
+  <a class="brand" href="#overview"><img src="assets/mark.svg" alt="">RoadScope</a>
+  <nav id="nav" aria-label="主导航"><a href="#overview" aria-current="location">研究概览</a><a href="#replay">场景回放</a><a href="#results">实验数据</a><a href="#method">方法与分析</a></nav>
+  <a class="git" href="https://github.com/Yzy0304/road-perception" target="_blank" rel="noopener"><svg><use href="#github"/></svg>GitHub<svg><use href="#arrow"/></svg></a>
+  <button class="menu" aria-controls="nav" aria-expanded="false" aria-label="切换导航"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
+ </div>
+</header>
+<main>
+<section id="overview">
+ <div class="hero">
+  <div class="art" aria-hidden="true">
+   <img src="assets/scene.webp" alt="" fetchpriority="high">
+   <svg class="overlay" preserveAspectRatio="none" viewBox="0 0 1440 650">
+    <g class="focus">
+     <path d="M939 449v-11h11m88 0h11v11m0 34v11h-11m-88 0h-11v-11" fill="none" stroke="currentColor" stroke-width="2.2"/>
+     <path d="M993 437v-28l-29-29h-66" fill="none" stroke="currentColor"/>
+     <circle cx="993" cy="437" r="3" fill="currentColor"/>
+     <text x="898" y="369" fill="currentColor" font-size="14" letter-spacing="1.6" font-family="monospace">FOAM</text>
+    </g>
+   </svg>
+  </div>
+  <div class="wrap heroInner">
+   <div class="intro">
+    <p class="overline">Monocular Road Perception</p>
+    <h1>看见路上的<br>微小障碍<span>。</span></h1>
+    <p class="lead">基于 SegFormer-B0 的单目道路感知研究<br>用 One-Sided Anchor 找回漏检的小障碍。</p>
+    <div class="actions"><button id="watch" class="primary"><svg><use href="#play"/></svg>播放演示</button><a href="#results">查看实验数据<svg><use href="#down"/></svg></a></div>
+   </div>
+   <span class="sceneNote"><i></i>点云场景示意</span>
+  </div>
+ </div>
+ <div class="wrap stats">
+  <div><p>总体障碍召回率</p><strong><span data-end="77.3">77.3</span><small>%</small></strong><span class="gain"><svg><use href="#arrow"/></svg>11.0 pp</span></div>
+  <div><p>泡沫障碍召回率</p><strong><span data-end="72.6">72.6</span><small>%</small></strong><span class="gain"><svg><use href="#arrow"/></svg>54.6 pp</span></div>
+  <div><p>道路像素误报率</p><strong><span data-end="1.05">1.05</span><small>%</small></strong></div>
+  <div><p>测试障碍实例</p><strong><span data-end="1505">1,505</span></strong><span class="unit">个</span></div>
+ </div>
+</section>
+<section class="wrap block" id="replay">
+ <div class="heading">
+  <div><p class="index">01 &nbsp; / &nbsp; Scene replay</p><h2>场景回放</h2></div>
+  <div class="seg" id="scenes" role="group" aria-label="回放场景"><button aria-pressed="true">住宅街道</button><button aria-pressed="false">开阔道路</button><button aria-pressed="false">托盘漏检</button></div>
+ </div>
+ <div class="player">
+  <video id="source" playsinline muted preload="none" hidden></video>
+  <div class="screens">
+   <figure><figcaption><b>原始模型</b>SegFormer-B0</figcaption><canvas width="610" height="352" aria-label="冻结模型预测"></canvas><div class="status"></div></figure>
+   <figure><figcaption><b>修复模型</b>One-Sided Anchor</figcaption><canvas width="610" height="352" aria-label="修复模型预测"></canvas><div class="status"></div></figure>
+  </div>
+  <div class="controls">
+   <button id="toggle" aria-label="播放"><svg><use href="#play"/></svg></button>
+   <button id="prev" aria-label="上一帧"><svg viewBox="0 0 24 24"><path d="M5 5v14m14-14-10 7 10 7z"/></svg></button>
+   <button id="next" aria-label="下一帧"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7z"/></svg></button>
+   <input type="range" id="scrub" min="0" max="8" value="0" aria-label="选择帧">
+   <output for="scrub" id="position"></output>
+   <button id="zoom" aria-label="放大画面" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg><span>放大</span></button>
+  </div>
+ </div>
+ <div class="caption"><span id="hint"></span><span class="key"><i></i>模型预测<i></i>真实轮廓</span></div>
+ <p class="note">Lost and Found 测试片段 · 随机种子 4 · 四角标记辅助定位 · 实例 IoU 达到 0.25 计为命中</p>
+</section>
+<section class="wrap block" id="results">
+ <div class="heading">
+  <div><p class="index">02 &nbsp; / &nbsp; Evaluation</p><h2>实验数据</h2></div>
+  <div class="seg" id="splits" role="group" aria-label="评测数据"><button aria-pressed="true">官方测试集</button><button aria-pressed="false">跨场地测试</button></div>
+ </div>
+ <div id="metrics" aria-live="polite"></div>
+ <p class="note">两种训练方案均取 10 个配对随机种子的均值。各组在相近的道路像素误报率下比较，增幅由未取整的数值计算，pp 表示百分点。托盘属于非目标障碍。</p>
+</section>
+<section class="wrap block" id="method">
+ <div class="heading"><div><p class="index">03 &nbsp; / &nbsp; Method & analysis</p><h2>方法与分析</h2></div></div>
+ <div class="method">
+  <div><h3>One-Sided Anchor</h3><p>冻结 SegFormer-B0，只训练一个残差预测头，为每个像素的原始异常分数加上修正量。训练时同时考虑三个目标。</p></div>
+  <ol><li><b>目标排序</b>让泡沫障碍的分数高于道路背景。</li><li><b>抑制误报</b>只惩罚道路背景分数上升的部分。</li><li><b>保留已有响应</b>只惩罚受保护区域平均分数下降的部分。</li></ol>
+ </div>
+ <div class="diagnostic">
+  <div><h3>修复后，托盘为什么会漏检？</h3>
+   <p>在官方测试集上，托盘召回率从 70.0% 降到 38.5%。观察一次独立训练，模型对托盘边缘的响应逐渐减弱，最终丢失的 12 个原有命中中，10 个与覆盖不足有关。</p>
+   <button class="link" id="heat">查看响应热力图<svg><use href="#arrow"/></svg></button>
+  </div>
+  <div class="chart">
+   <div class="chartTop"><h4 id="chartTitle">托盘命中数</h4><button class="link" id="series">切换至训练损失</button></div>
+   <div class="plot"><svg id="curve" viewBox="0 0 600 185" preserveAspectRatio="none" role="img" aria-labelledby="chartTitle"></svg><span id="high"></span><span id="low">0</span><div id="cursor"></div><input type="range" id="step" min="0" max="600" value="600" aria-label="选择训练步数"></div>
+   <div class="axis"><span>0</span><span>150</span><span>300</span><span>450</span><span>600</span></div>
+   <output id="reading" for="step"></output>
+  </div>
+ </div>
+</section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#overview"><img src="assets/mark.svg" alt="">RoadScope</a><span>Yzy0304 &nbsp; / &nbsp; Lost and Found</span><a class="link" href="#overview">回到顶部<svg><use href="#down"/></svg></a></div></footer>
+<dialog id="movie" aria-label="研究演示视频">
+ <div class="dialogBar"><h3>单目道路感知演示</h3><a href="assets/showcase.mp4" download="road_hazard_showcase.mp4">下载 MP4</a><button aria-label="关闭">×</button></div>
+ <video playsinline controls preload="none" src="assets/showcase.mp4"></video>
+ <div id="chapters" role="group" aria-label="选择演示章节"><button data-time="0" aria-pressed="true">开场</button><button data-time="2.25">住宅街道</button><button data-time="11.25">开阔道路</button><button data-time="20.25">评测结果</button></div>
+</dialog>
+<dialog id="maps" aria-label="托盘异常分数热力图">
+ <div class="dialogBar"><h3>托盘异常分数</h3><a href="assets/heatmaps.png" target="_blank" rel="noopener">查看原图 ↗</a><button aria-label="关闭">×</button></div>
+ <div class="mapScroll"><img loading="lazy" src="assets/heatmaps.png" width="2175" height="1377" alt="四帧托盘原图、修复前后异常分数、分数变化和掩膜内的检测变化"></div>
+ <p>随机种子 2。第四列中，蓝色表示异常分数降低，红色表示升高。最右列的红色标出修复后新增的漏检像素。</p>
+</dialog>
+</body></html>
